@@ -1,0 +1,11 @@
+# cargo-audit configuration for KeptexSyncRegistry.
+
+[advisories]
+# RUSTSEC-2026-0387, crypto-bigint 0.5.5 (timing variability in operations
+# meant to be constant-time). Reached only through soroban-env-host -> k256 /
+# p256 -> elliptic-curve on the host target, that is in the tests: the release
+# Wasm (wasm32v1-none) does not contain it (`cargo tree -i crypto-bigint
+# --target wasm32v1-none` is empty) and the contract calls no secp256k1 or
+# secp256r1 host function. No fix exists within soroban-sdk 29.0.1
+# (elliptic-curve 0.13 requires crypto-bigint 0.5). Revisit on every SDK bump.
+ignore = ["RUSTSEC-2026-0387"]

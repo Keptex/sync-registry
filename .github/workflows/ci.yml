@@ -1,0 +1,89 @@
+# Continuous integration for KeptexSyncRegistry.
+#
+#   stellar contract build   release Wasm, optimised, same command as a deployment
+#   cargo clippy             host and wasm32v1-none targets, warnings denied
+#   cargo audit              RustSec advisories against Cargo.lock
+#   cargo test               unit, negative, randomised and shared-vector tests,
+#                            plus the cost test, which measures the Wasm just built
+#
+# Every action is pinned to a commit SHA (the tag or branch it was taken from
+# is in the trailing comment). The Rust toolchain matches rust-toolchain.toml;
+# cargo-audit is installed at a fixed version.
+
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: 'true'
+  CARGO_TERM_COLOR: always
+  CARGO_AUDIT_VERSION: '0.22.2'
+
+jobs:
+  contract:
+    name: build · lint · audit · test
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      # Same version as rust-toolchain.toml, which cargo then selects.
+      - name: Setup Rust 1.93.0 with wasm32v1-none and clippy
+        uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # master on 2026-11-11
+        with:
+          toolchain: '1.93.0'
+          targets: wasm32v1-none
+          components: clippy
+
+      - name: Cache cargo
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+
+      - name: Install stellar CLI 27.0.0
+        uses: stellar/stellar-cli@5a7c5fe76530bf4248477ac812fc757146b98cc4 # v27.0.0
+        with:
+          version: v27.0.0
+
+      - name: Install cargo-audit
+        run: cargo install cargo-audit --version "=${CARGO_AUDIT_VERSION}" --locked
+
+      - name: Build the release Wasm
+        run: stellar contract build --locked
+
+      - name: Report the Wasm size and hash
+        run: |
+          wasm=target/wasm32v1-none/release/keptex_sync_registry.wasm
+          size=$(wc -c < "$wasm")
+          echo "Wasm: ${size} bytes, sha256 $(sha256sum "$wasm" | cut -d' ' -f1)"
+          echo "### keptex-sync-registry: ${size} bytes" >> "$GITHUB_STEP_SUMMARY"
+          # Far below the network's 128 KiB code entry limit; a jump here
+          # deserves a look before merging.
+          test "$size" -lt 16384
+
+      - name: Clippy (host, all targets)
+        run: cargo clippy --locked --all-targets -- -D warnings
+
+      # The SDK refuses a wasm build without the marker that the stellar CLI sets.
+      - name: Clippy (wasm32v1-none, release)
+        env:
+          SOROBAN_SDK_BUILD_SYSTEM_SUPPORTS_SPEC_SHAKING_V2: '1'
+        run: cargo clippy --locked --target wasm32v1-none --release -- -D warnings
+
+      - name: Audit dependencies
+        run: cargo audit
+
+      - name: Test
+        run: cargo test --locked -- --nocapture

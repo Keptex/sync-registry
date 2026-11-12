@@ -1,0 +1,19 @@
+# Gitleaks configuration for KeptexSyncRegistry.
+#
+# The default rules stay on. Two paths are allowlisted:
+# - test-vectors.json, the published shared vectors of docs/LEDGER-SYNC.md
+#   section 8 (fixed user key 0x00..0x3f, contract id 0x11..0x11 and their
+#   outputs), which are public on purpose and protect nothing;
+# - target/, the local build output, ignored by git, whose dependency
+#   metadata (for example ed25519-dalek and elliptic-curve) embeds PEM
+#   header strings.
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Public test vectors and local build output"
+paths = [
+  '''^test-vectors\.json$''',
+  '''^target/''',
+]
