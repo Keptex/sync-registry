@@ -1,0 +1,8 @@
+# Cargo build output (native and wasm32v1-none).
+/target/
+
+# Test snapshots, disabled in the tests but written by any Env::default().
+/test_snapshots/
+
+# A local stellar CLI config directory may hold identity secrets.
+/.stellar/

@@ -1,0 +1,7 @@
+# Pinned toolchain for reproducible builds of the contract (a prerequisite of
+# a SEP-55 verified build). CI reads the same file.
+[toolchain]
+channel = "1.93.0"
+targets = ["wasm32v1-none"]
+components = ["clippy", "rustfmt"]
+profile = "minimal"

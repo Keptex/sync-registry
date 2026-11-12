@@ -1,0 +1,32 @@
+[package]
+name = "keptex-sync-registry"
+version = "1.0.0"
+edition = "2021"
+rust-version = "1.93"
+description = "KeptexSyncRegistry: one encrypted Ledger Sync envelope per Ledger Identity, writes authorised by an Ed25519 signature verified on-chain."
+license = "Apache-2.0"
+publish = false
+
+# Standalone Cargo workspace, not part of any parent workspace.
+[workspace]
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+doctest = false
+
+[dependencies]
+soroban-sdk = "=29.0.1"
+
+[profile.release]
+opt-level = "z"
+overflow-checks = true
+debug = 0
+strip = "symbols"
+debug-assertions = false
+panic = "abort"
+codegen-units = 1
+lto = true
+
+[profile.release-with-logs]
+inherits = "release"
+debug-assertions = true
