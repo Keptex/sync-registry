@@ -379,3 +379,6 @@ fn read_record(env: &Env, identity: &BytesN<32>) -> Option<Record> {
 fn read_stats(env: &Env) -> Stats {
     env.storage().instance().get(&STATS_KEY).unwrap_or_default()
 }
+
+#[cfg(test)]
+mod test;
