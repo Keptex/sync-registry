@@ -205,7 +205,7 @@ Release Wasm on 2026-11-11: 8 764 bytes, sha256 `94ba633e149c61e33299e3d0344a64d
 
 `test-vectors.json` is recomputed by the tests from the inputs of section 8 (HMAC-SHA-256, SHA-256 and Ed25519 from `hmac`, `sha2` and `ed25519-dalek`) and compared byte for byte with the committed file. The section 8 envelope is not in the section 6 shape, so another test checks that the contract refuses it with `EnvelopeMalformed` even though its signature is valid, then publishes a formatted envelope (`formattedEnvelope`, taken from the `@keptex/ledger-sync` vectors) with signatures computed here, and removes it with the section 8 remove signature.
 
-`cargo audit` ignores one advisory, RUSTSEC-2026-0387 (`crypto-bigint` 0.5.5): it is reached only through the test host's `k256` and `p256`, is absent from the `wasm32v1-none` build, and has no fix within `soroban-sdk` 29.0.1. `paste` (RUSTSEC-2024-0436, unmaintained) is reported as a warning.
+`cargo audit` ignores two advisories, both reached only on the host target (the tests) and absent from the `wasm32v1-none` build: RUSTSEC-2026-0387 (`crypto-bigint` 0.5.5, through the test host's `k256` and `p256`, no fix within `soroban-sdk` 29.0.1) and RUSTSEC-2026-0620 (`curve25519-dalek` 4.1.3 and 5.0.0, AVX-512 backend, through `soroban-env-host` and the tests' `ed25519-dalek`). Reported as warnings, which do not fail the run: `paste` and `chrono` (unmaintained) and `heapless` 0.8.0 (unsound, through `stellar-strkey` in `soroban-sdk`). The reasons are in [`.cargo/audit.toml`](.cargo/audit.toml).
 
 ### SDK version
 
